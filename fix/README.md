@@ -1,77 +1,125 @@
-# Accessible discovery - Challenge demonstration
+# Open Sessions
 
-This standalone React/Vite project addresses the discovery-control problems recorded in B5 and B6. It uses fictional sessions and locations, original text and its own styling. No live-site code or assets were copied into the implementation, and the app has no connection to Coacheey, Eversports or a booking service.
+Open Sessions is a small class project demo for accessible group-session discovery. It keeps the original React and Vite interface, then adds a PostgreSQL-backed create and search flow. All sample instructors, locations and sessions are fictional. The app does not connect to Coacheey, Eversports, accounts or bookings.
 
-## Problem and scope
+## What it demonstrates
 
-The location, sport and language inspections expose empty computed accessible names. The recorded keyboard task also skipped sport shortcuts that worked with a mouse. Together, these make a central task harder to identify or operate without a mouse.
+- Clear labels and keyboard-operable filters
+- Creating a session through a server API
+- Server-side Zod validation and safe error responses
+- A repository layer backed by Drizzle ORM and PostgreSQL
+- Database-side filtering, counting and pagination
+- Persistence after browser refresh
+- A repeatable seed and numbered migration
 
-Baseline evidence: [location](../evidence/B5-location-accessibility.png), [sport](../evidence/B5-sport-accessibility.png), [language detail](../evidence/B5-language-accessibility-detail.png) and [Core B6 account](../review/report.md). The language image is a contextual crop, and B6 is a reported task observation rather than a DOM audit.
+## Data flow
 
-The demo keeps the scope small: name each filter, offer keyboard-operable sport shortcuts, apply filters without losing values, and recover from an empty result. It is a demonstration of the idea, not a patch deployed to the audited service.
+The UI in fix/src calls the HTTP API in fix/server. The API validates requests with fix/lib/validation/sessions.js, then calls fix/lib/repositories/session-repository.js. The repository uses Drizzle through fix/db/client.js. PostgreSQL stores locations, instructors and sessions.
 
-## Run locally
+UI code does not import the ORM or database client. The repository owns database reads and writes. The API returns one safe error shape:
 
-Development used Node 22.17.0. Dependencies are pinned in package.json and package-lock.json.
+    { "error": { "code": "...", "message": "...", "fields": {} } }
 
-```sh
+## Requirements
+
+- Node.js 22.17 or later
+- Docker Desktop with the Linux engine running
+
+The runtime dependencies are pinned in package.json and package-lock.json: React, Vite, Drizzle ORM, node-postgres and Zod.
+
+## Configure and start
+
+Open PowerShell in this folder:
+
+~~~powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
+docker compose up -d --wait postgres
+npm run migrate
+npm run seed
+~~~
+
+To check that the seed does not add duplicates, run npm run seed again. The Docker named volume preserves records after a container restart.
+
+Open two more PowerShell terminals in this folder. Run the API in one:
+
+~~~powershell
+npm run api
+~~~
+
+Run the interface in the other:
+
+~~~powershell
 npm run dev
-```
+~~~
 
-Open the printed localhost address. To build and preview:
+Open the localhost URL printed by Vite. The Vite server binds to 127.0.0.1 and proxies /api to the API at 127.0.0.1:3001.
 
-```sh
+To stop the database without deleting saved demo data:
+
+~~~powershell
+docker compose down
+~~~
+
+## Database
+
+The numbered initial migration creates three related domain tables:
+
+- locations stores a session venue and neighborhood.
+- instructors stores a name and the language they teach in.
+- sessions references one location and one instructor.
+
+The database enforces unique names, valid sports, positive capacity and duration, and seats_available <= capacity. The seat constraint prevents a session from advertising more available seats than its total capacity. Indexes support sport, location and language filters and start-time ordering.
+
+The migration runner records applied filenames in schema_migrations. The repeatable seed upserts the same four sample sessions, two locations and two instructors.
+
+## Tests and build
+
+Unit validation tests use Node's built-in test runner:
+
+~~~powershell
+npm test
+~~~
+
+Repository integration tests require a separate disposable database. Run them only against open_sessions_test:
+
+~~~powershell
+docker compose -p open-sessions-test -f docker-compose.test.yml up -d --wait
+$env:TEST_DATABASE_URL = 'postgresql://open_sessions:open_sessions_test_local@127.0.0.1:5433/open_sessions_test'
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+npm run migrate
+npm run seed
+npm run seed
+npm test
+Remove-Item Env:TEST_DATABASE_URL
+Remove-Item Env:DATABASE_URL
+docker compose -p open-sessions-test -f docker-compose.test.yml down -v
+~~~
+
+The last command removes only the isolated test database volume. Never use it with the normal demo compose project. Build the interface with:
+
+~~~powershell
 npm run build
-npm run preview
-```
+~~~
 
-Both servers bind to 127.0.0.1. The project does not send form data, register users or make bookings.
+## Two-minute demonstration
 
-## Design decision
+1. Open the existing session list.
+2. Add a valid session.
+3. Show the new session in the filtered list.
+4. Refresh the browser and show that the saved record remains.
+5. Clear filters and use Next to show database pagination.
+6. If time remains, submit a duplicate title and show the safe conflict message.
 
-Native `select` elements with explicit `label`/`htmlFor` associations replace custom combobox behaviour. This gives each field a persistent purpose name and familiar keyboard interaction with less custom event handling. The trade-off is less control over the opened menu's appearance. The sport shortcuts are native buttons, with `aria-pressed` reflecting the applied sport. A visible focus outline and skip link support the same keyboard journey.
+The timed steps and recovery instructions are in docs/demo-script.md. Architecture and data model diagrams are in docs/assignment-3/.
 
-Filters are applied on submission and retained afterward. A polite status message reports the result count; the empty state offers a clear reset. All fields are optional, so this project does not claim to fix the untested B4 validation behaviour.
+## Sources and assistance
 
-## Before and after - actual results
+Implementation references:
 
-The **before** column uses student-supplied Coacheey evidence. The **after** column is AI-run verification of this local demo, not student fieldwork. Detailed results, time and browser are in [verification-results.json](verification/verification-results.json).
+- [Drizzle PostgreSQL setup](https://orm.drizzle.team/docs/get-started/postgresql-new)
+- [Drizzle schema declaration](https://orm.drizzle.team/docs/sql-schema-declaration)
+- [Zod parsing and validation](https://zod.dev/basics)
+- [Node.js test runner](https://nodejs.org/api/test.html)
 
-| Check | Before: recorded Coacheey behaviour | After: verified demo behaviour |
-|---|---|---|
-| Three filter names | Location, sport and language computed names are empty | Three named comboboxes: Location, Sport, Session language |
-| Label association | No associated label specified in the inspected filter details | All four label clicks focused their corresponding fields |
-| Yoga shortcut | Not reached with Tab in the recorded task; mouse click opens results | Reached in seven Tab presses after main; visible focus; Enter returns two fictional Yoga sessions |
-| Selection retention | Not measured as an original-site improvement baseline | Yoga and French remain selected after applying a zero-result combination |
-| Empty-state recovery | B2 already explains no matches and suggests recovery | zzzqqq produces an empty state; Show all sessions restores all four examples |
-| Small-screen layout | No controlled original-site comparison claimed | No horizontal overflow at a 390 CSS-pixel viewport |
-
-The production build and all 15 local browser checks passed. See the [verification record](verification/verification.md). These measurements do not imply full accessibility, production suitability or a causal whole-page Lighthouse improvement. The different starting points also mean the seven-Tab count is not a before/after speed metric.
-
-### Original inspection
-
-![Student-supplied original location inspection](../evidence/B5-location-accessibility.png)
-
-### Demo after the change
-
-![AI-captured demo with persistent labels](verification/after-labelled-controls.png)
-
-![AI-captured Yoga result after Tab and Enter](verification/after-keyboard-yoga.png)
-
-## Manual review to perform yourself
-
-1. Tab from the address bar and activate the visible skip link.
-2. Click each visible label; confirm its field receives focus.
-3. Reach Yoga with Tab, press Enter and confirm two results.
-4. Apply Yoga and French, then confirm zero matches without losing the selections.
-5. Use Show all sessions; confirm four examples and reset fields.
-6. Inspect each combobox name separately from its value.
-
-Record actual results and, if required, capture your own after screenshots in verification/student/. Existing after images are AI-captured and remain labelled as such.
-
-## Assistance and originality
-
-AI prepared this implementation and its initial local verification from the supplied evidence and observations. It is original demonstration code, not copied site code, but it is not unaided student work. The student must inspect, understand and revise it, disclose the assistance and confirm that this degree of help is permitted for the Challenge. The same distinction applies to the after screenshots and measurements.
-
-Documentation consulted: [React createRoot](https://react.dev/reference/react-dom/client/createRoot), [Vite guide](https://vite.dev/guide/), [MDN label element](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/label).
+AI assisted this implementation and its initial local verification. Review and revise the code before submitting. Disclose assistance as the course requires. Only describe a check as passed after you or the instructor can reproduce it from the documented commands.

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Open Sessions entity relationship diagram</title>
+  <desc id="desc">Locations and instructors each have a one-to-many relationship with sessions. Sessions has two required foreign keys and database constraints for sport, positive duration and capacity, and available seats within capacity.</desc>
+  <defs>
+    <marker id="fkArrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#17685e"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#173a3a}.heading{font-size:32px;font-weight:700}.sub{font-size:17px;fill:#526b68}.table{fill:#fff;stroke:#8eaaa2;stroke-width:2}.bar{fill:#174d43}.tableName{font-size:21px;font-weight:700;fill:#fff}.field{font-size:16px}.tag{font-size:13px;font-weight:700;fill:#9b4d27}.relation{stroke:#17685e;stroke-width:3;fill:none;marker-end:url(#fkArrow)}.card{font-size:15px;font-weight:700;fill:#17685e}.note{font-size:15px;fill:#395553}
+    </style>
+  </defs>
+  <rect width="1200" height="760" fill="#f4f5ef"/>
+  <text x="64" y="66" class="heading">Three related tables, one integrity boundary</text>
+  <text x="64" y="100" class="sub">A session needs one location and one instructor; each can serve many sessions</text>
+
+  <g transform="translate(60 170)">
+    <rect width="292" height="198" rx="12" class="table"/><path d="M0 12Q0 0 12 0H280Q292 0 292 12V52H0Z" class="bar"/><text x="22" y="34" class="tableName">locations</text>
+    <text x="22" y="87" class="tag">PK</text><text x="70" y="87" class="field">id · SERIAL</text><text x="22" y="123" class="tag">UQ</text><text x="70" y="123" class="field">name · VARCHAR(120)</text><text x="22" y="159" class="field">neighborhood · VARCHAR(120)</text>
+  </g>
+  <g transform="translate(60 430)">
+    <rect width="292" height="198" rx="12" class="table"/><path d="M0 12Q0 0 12 0H280Q292 0 292 12V52H0Z" class="bar"/><text x="22" y="34" class="tableName">instructors</text>
+    <text x="22" y="87" class="tag">PK</text><text x="70" y="87" class="field">id · SERIAL</text><text x="22" y="123" class="tag">UQ</text><text x="70" y="123" class="field">name · VARCHAR(120)</text><text x="22" y="159" class="field">language · VARCHAR(40)</text>
+  </g>
+  <g transform="translate(505 170)">
+    <rect width="620" height="458" rx="12" class="table"/><path d="M0 12Q0 0 12 0H608Q620 0 620 12V52H0Z" class="bar"/><text x="22" y="34" class="tableName">sessions</text>
+    <text x="28" y="87" class="tag">PK</text><text x="80" y="87" class="field">id · SERIAL</text><text x="28" y="123" class="tag">UQ</text><text x="80" y="123" class="field">title · VARCHAR(80)</text><text x="28" y="159" class="field">sport · VARCHAR(32)</text>
+    <text x="28" y="195" class="tag">FK</text><text x="80" y="195" class="field">location_id → locations.id · NOT NULL</text><text x="28" y="231" class="tag">FK</text><text x="80" y="231" class="field">instructor_id → instructors.id · NOT NULL</text>
+    <text x="28" y="267" class="field">starts_at · TIMESTAMPTZ</text><text x="28" y="303" class="field">duration_minutes · INTEGER</text><text x="28" y="339" class="field">capacity · INTEGER</text><text x="28" y="375" class="field">seats_available · INTEGER</text><text x="28" y="411" class="field">created_at · TIMESTAMPTZ</text>
+  </g>
+  <path d="M352 270 H490" class="relation"/><path d="M352 530 C420 530 420 366 490 366" class="relation"/>
+  <text x="364" y="253" class="card">1</text><text x="470" y="253" class="card">0..*</text><text x="364" y="558" class="card">1</text><text x="470" y="558" class="card">0..*</text>
+  <text x="392" y="300" class="card">one-to-many</text><text x="392" y="488" class="card">one-to-many</text>
+  <rect x="60" y="660" width="1064" height="70" rx="12" fill="#f0e1cc" stroke="#cb9a69"/>
+  <text x="82" y="688" class="note"><tspan font-weight="700">Selected constraint · </tspan>0 ≤ seats_available ≤ capacity.</text>
+  <text x="82" y="713" class="note">Prevents impossible listings; enforced by Zod for feedback and by PostgreSQL for every writer.</text>
+</svg>
